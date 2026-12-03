@@ -122,7 +122,7 @@ window.addEventListener('resize',function(){if($('cv'))applyZoom()});
 function render(){$('app').classList.remove('full');
   var tabs=[["home","ภาพรวม"],["novels","นิยาย"],["log","บันทึกรายวัน"],["ideas","ไอเดีย"]];
   var v={home:vHome,novels:vNovels,log:vLog,ideas:vIdeas}[tab]();
-  $("app").innerHTML='<h1>สมุดติดตามนิยาย</h1><p class="sub">'+(LOCAL?'ข้อมูลเก็บไว้ในเบราว์เซอร์เครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์ข้อมูลจะหาย':'ข้อมูลของคุณเก็บแยกเป็นส่วนตัว คนอื่นในระบบมองไม่เห็น')+'</p><nav>'+tabs.map(function(t){return '<button data-tab="'+t[0]+'" aria-current="'+(t[0]===tab)+'">'+t[1]+'</button>'}).join("")+'</nav>'+v;if(tab==='ideas')drawBoard();
+  $("app").innerHTML='<h1>สมุดติดตามนิยาย</h1><p class="sub">'+subText()+'</p><nav>'+tabs.map(function(t){return '<button data-tab="'+t[0]+'" aria-current="'+(t[0]===tab)+'">'+t[1]+'</button>'}).join("")+'</nav>'+v;if(tab==='ideas')drawBoard();
 }
 document.addEventListener("click",function(e){
   var t=e.target.closest("[data-tab],[data-act]");if(!t)return;
@@ -143,13 +143,48 @@ document.addEventListener("change",function(e){var t=e.target;
   if(t.dataset.is){S.ideas.forEach(function(i){if(i.id===t.dataset.is)i.status=t.value});save()}
 });
 function gate(){$("app").innerHTML='<h1>สมุดติดตามนิยาย</h1><div class="card"><p>หน้านี้ใช้ได้เมื่อเข้าสู่ระบบ claude.ai ด้วยบัญชีที่ได้รับเชิญให้ร่วมใช้งาน ถ้าคุณเห็นข้อความนี้ทั้งที่ล็อกอินแล้ว ให้ขอลิงก์เชิญจากเจ้าของเว็บ</p></div>'}
+var AUTH=null,USER_EMAIL='';
+function subText(){return AUTH?('ล็อกอินเป็น '+esc(USER_EMAIL)+' · ข้อมูลซิงก์ทุกอุปกรณ์ · <button class="btn ghost" data-act="logout">ออกจากระบบ</button>'):'ข้อมูลเก็บไว้ในเบราว์เซอร์เครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์ข้อมูลจะหาย (ยังไม่ได้ตั้งค่าล็อกอิน Google)'}
+function showLogin(){$("app").innerHTML='<h1>สมุดติดตามนิยาย</h1><div class="card"><p>เข้าสู่ระบบด้วยบัญชี Google เพื่อเปิดข้อมูลนิยายของคุณได้ทุกอุปกรณ์</p><button class="btn" id="gBtn">เข้าสู่ระบบด้วย Google</button><p class="mut" id="gMsg"></p></div>'}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-act="logout"]');if(t&&AUTH)AUTH.signOut().then(function(){location.reload()})});
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+async function loadAll(){
+  var migrated=false;
+  try{var s=await ref.get();
+    if(s.exists){var d=s.data();S.novels=d.novels||[];S.logs=d.logs||[];S.ideas=d.ideas||[]}
+    else if(!LOCAL&&lsGet('wt:tracker')){var d2=JSON.parse(lsGet('wt:tracker'));S.novels=d2.novels||[];S.logs=d2.logs||[];S.ideas=d2.ideas||[];migrated=true}
+  }catch(e){flash('โหลดข้อมูลไม่สำเร็จ')}
+  try{var bs=await bref.get();
+    if(bs.exists){B.items=bs.data().items||[]}
+    else if(!LOCAL&&lsGet('wt:board')){B.items=JSON.parse(lsGet('wt:board')).items||[];migrated=true}
+    else if(S.ideas.length){S.ideas.forEach(function(i,k){B.items.push({id:nid(),t:'note',color:NC[k%6],text:i.text,novel:i.novel||'',x:30+(k%5)*210,y:30+Math.floor(k/5)*180})});migrated=true}
+  }catch(e){flash('โหลดข้อมูลไม่สำเร็จ')}
+  if(migrated){save();bsave()}
+}
 (async function(){
-  var db=null,user=null;
-  try{if(window.claude){db=await claude.use("db");user=await claude.use("user")}}catch(e){}
-  var id=null;try{id=user&&await user.id()}catch(e){}
-  if(!db||!id){LOCAL=true}
-  if(LOCAL){ref=localDoc("wt:tracker");bref=localDoc("wt:board")}else{ref=db.collection("data/users/"+id).doc("tracker");bref=db.collection("data/users/"+id).doc("board")}
-  try{var s=await ref.get();if(s.exists){var d=s.data();S.novels=d.novels||[];S.logs=d.logs||[];S.ideas=d.ideas||[]}}catch(e){flash("โหลดข้อมูลไม่สำเร็จ")}
-  try{var bs=await bref.get();if(bs.exists){B.items=bs.data().items||[]}else if(S.ideas.length){S.ideas.forEach(function(i,k){B.items.push({id:nid(),t:'note',color:NC[k%6],text:i.text,novel:i.novel||'',x:30+(k%5)*210,y:30+Math.floor(k/5)*180})});bsave()}}catch(e){flash("โหลดข้อมูลไม่สำเร็จ")}
-  render();
+  var cfg=window.FIREBASE_CONFIG;
+  if(!cfg||!cfg.apiKey){LOCAL=true;ref=localDoc('wt:tracker');bref=localDoc('wt:board');await loadAll();render();return}
+  var base='https://www.gstatic.com/firebasejs/10.12.2/',A,F,auth,fs;
+  try{
+    var fa=await import(base+'firebase-app.js');A=await import(base+'firebase-auth.js');F=await import(base+'firebase-firestore.js');
+    var app0=fa.initializeApp(cfg);auth=A.getAuth(app0);fs=F.getFirestore(app0);
+  }catch(e){$("app").innerHTML='<h1>สมุดติดตามนิยาย</h1><div class="card"><p>โหลดระบบล็อกอินไม่สำเร็จ ลองรีเฟรชหน้า หรือตรวจอินเทอร์เน็ต</p></div>';return}
+  try{await A.getRedirectResult(auth)}catch(e){}
+  var user=await new Promise(function(res){var un=A.onAuthStateChanged(auth,function(u){un();res(u)})});
+  if(!user){
+    showLogin();
+    $('gBtn').onclick=function(){
+      var p=new A.GoogleAuthProvider();
+      A.signInWithPopup(auth,p).then(function(){location.reload()}).catch(function(err){
+        if(err.code==='auth/popup-blocked'){A.signInWithRedirect(auth,p);return}
+        $('gMsg').textContent='เข้าสู่ระบบไม่สำเร็จ ('+(err.code||err.message)+')'});
+    };
+    return;
+  }
+  AUTH={signOut:function(){return A.signOut(auth)}};USER_EMAIL=user.email||'';
+  function cd(name){var d=F.doc(fs,'users',user.uid,'docs',name);
+    return{get:function(){return F.getDoc(d).then(function(s){return{exists:s.exists(),data:function(){return s.data()}}})},
+           set:function(o){return F.setDoc(d,o)}}}
+  ref=cd('tracker');bref=cd('board');
+  await loadAll();render();
 })();
