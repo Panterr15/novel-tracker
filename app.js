@@ -199,7 +199,7 @@ function qBtn(q){return q.gid?'<span class="mut">อยู่ในปฏิท�
 function fmtEv(e){var s=e.start||{},all=!!s.date,d=new Date(s.dateTime||s.date+'T00:00:00');
  return '<tr><td>'+esc(d.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'}))+'</td><td>'+(all?'ทั้งวัน':esc(d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})))+'</td><td>'+esc(e.summary||'(ไม่มีชื่อ)')+'</td></tr>'}
 function gSectionOld(){
- if(!gOK())return '<div class="card"><p>แสดงงานจาก Google Calendar ของคุณในหน้านี้ ไม่ต้องเปิดแท็บอื่น</p>'+(gErr?'<p class="late">'+esc(gErr)+'</p>':'')+'<p><button class="btn" data-q="gConnect">เชื่อมต่อ Google Calendar</button> <button class="btn ghost" data-q="calEdit">ฝังปฏิทินสาธารณะแทน</button></p><p class="mut">เวอร์ชันหน้านี้: cal-grid-1</p></div>';
+ if(!gOK())return '<div class="card"><p>แสดงงานจาก Google Calendar ของคุณในหน้านี้ ไม่ต้องเปิดแท็บอื่น</p>'+(gErr?'<p class="late">'+esc(gErr)+'</p>':'')+'<p><button class="btn" data-q="gConnect">เชื่อมต่อ Google Calendar</button> <button class="btn ghost" data-q="calEdit">ฝังปฏิทินสาธารณะแทน</button></p><p class="mut">เวอร์ชันหน้านี้: cal-grid-2</p></div>';
  return '<div class="row" style="margin-bottom:8px"><label style="flex:0 0 150px"><span>ช่วงเวลา</span><select id="gRange">'+[7,14,30].map(function(n){return '<option value="'+n+'"'+(n===GRANGE?' selected':'')+'>'+n+' วันข้างหน้า</option>'}).join('')+'</select></label><button class="btn ghost" data-q="gRefresh">รีเฟรช</button><button class="btn ghost" data-q="gOff">ตัดการเชื่อมต่อ</button></div>'
  +(GEV===null?'<p class="empty">กำลังโหลด...</p>':GEV.length?'<div class="tw"><table class="q"><thead><tr><th>วัน</th><th>เวลา</th><th>กิจกรรม</th></tr></thead><tbody>'+GEV.map(fmtEv).join('')+'</tbody></table></div>':'<p class="empty">ไม่มีกิจกรรมในช่วงนี้</p>')}
 async function loadEvents(){
@@ -251,10 +251,10 @@ function gridHtml(){
    +(ev.length>3?'<span class="more">+'+(ev.length-3)+' รายการ</span>':'')+'</div>'}
  return '<div class="mw"><div class="mg">'+cells+'</div></div><p class="mut"><span class="ev" style="display:inline-block">กิจกรรมใน Google Calendar</span> <span class="ev q" style="display:inline-block">คิวงานที่ยังไม่อยู่ในปฏิทิน</span> · กดที่วันเพื่อเลือกวันที่ในฟอร์มคิวงานด้านล่าง</p>'}
 function gSection(){
- var ok=gOK(),bar='<div class="row" style="margin-bottom:8px;align-items:center">'
-  +(gView==='grid'?'<button class="btn ghost" data-q="mPrev" aria-label="เดือนก่อน">‹</button><b style="min-width:130px;text-align:center">'+esc(calM.toLocaleDateString('th-TH-u-ca-gregory',{month:'long',year:'numeric'}))+'</b><button class="btn ghost" data-q="mNext" aria-label="เดือนถัดไป">›</button><button class="btn ghost" data-q="mToday">วันนี้</button>':'')
-  +'<button class="btn ghost" data-q="vToggle">'+(gView==='grid'?'ดูแบบรายการ':'ดูแบบตารางปฏิทิน')+'</button>'
-  +(ok&&gView==='grid'?'<button class="btn ghost" data-q="gRefresh">รีเฟรช</button><button class="btn ghost" data-q="gOff">ตัดการเชื่อมต่อ</button>':'')+'</div>';
+ var ok=gOK(),bar='<div class="cbar">'
+  +(gView==='grid'?'<b class="mtitle">'+esc(calM.toLocaleDateString('th-TH-u-ca-gregory',{month:'long',year:'numeric'}))+'</b><div class="cnav"><button class="btn ghost ic" data-q="mPrev" aria-label="เดือนก่อน">‹</button><button class="btn ghost" data-q="mToday">วันนี้</button><button class="btn ghost ic" data-q="mNext" aria-label="เดือนถัดไป">›</button></div>':'')
+  +'<div class="cact"><button class="btn ghost" data-q="vToggle">'+(gView==='grid'?'ดูแบบรายการ':'ดูแบบตารางปฏิทิน')+'</button>'
+  +(ok&&gView==='grid'?'<button class="btn ghost" data-q="gRefresh">รีเฟรช</button><button class="btn ghost" data-q="gOff">ตัดการเชื่อมต่อ</button>':'')+'</div></div>';
  if(gView==='list')return bar+gSectionOld();
  return (ok?'':gSectionOld())+bar+gridHtml()}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-q]');if(!t)return;var a=t.dataset.q;
@@ -263,7 +263,7 @@ document.addEventListener('click',function(e){var t=e.target.closest('[data-q]')
  if(a==='pickDay'){var qd=$('qDate');if(qd){qd.value=t.dataset.d;qd.scrollIntoView({block:'center'});var qt=$('qTitle');if(qt)qt.focus()}}});
 var AUTH=null,USER_EMAIL='';
 function subText(){return AUTH?('ล็อกอินเป็น '+esc(USER_EMAIL)+' · ข้อมูลซิงก์ทุกอุปกรณ์ · <button class="btn ghost" data-act="logout">ออกจากระบบ</button>'):'ข้อมูลเก็บไว้ในเบราว์เซอร์เครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์ข้อมูลจะหาย (ยังไม่ได้ตั้งค่าล็อกอิน Google)'}
-function showLogin(){$("app").innerHTML='<h1>สมุดติดตามนิยาย</h1><div class="card"><p>เข้าสู่ระบบด้วยบัญชี Google เพื่อเปิดข้อมูลนิยายของคุณได้ทุกอุปกรณ์</p><button class="btn" id="gBtn">เข้าสู่ระบบด้วย Google</button><p class="mut" id="gMsg"></p></div>'}
+function showLogin(){$("app").innerHTML='<h1>สมุดติดตามนิยาย</h1><div class="card login"><p>เข้าสู่ระบบด้วยบัญชี Google เพื่อเปิดข้อมูลนิยายของคุณได้ทุกอุปกรณ์</p><button class="btn" id="gBtn">เข้าสู่ระบบด้วย Google</button><p class="mut" id="gMsg"></p></div>'}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-act="logout"]');if(t&&AUTH){try{sessionStorage.removeItem('gt')}catch(x){}AUTH.signOut().then(function(){location.reload()})}});
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 async function loadAll(){
