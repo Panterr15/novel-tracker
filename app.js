@@ -122,7 +122,7 @@ window.addEventListener('resize',function(){if($('cv'))applyZoom()});
 function render(){$('app').classList.remove('full');
   var tabs=[["home","ภาพรวม"],["novels","นิยาย"],["log","บันทึกรายวัน"],["ideas","ไอเดีย"],["cal","ปฏิทิน/คิวงาน"],["plan","แพลนเนอร์"]];
   var v={home:vHome,novels:vNovels,log:vLog,ideas:vIdeas,cal:vCal,plan:vPlan}[tab]();
-  $("app").innerHTML='<h1>สมุดติดตามนิยาย</h1><p class="sub">'+subText()+'</p><nav>'+tabs.map(function(t){return '<button data-tab="'+t[0]+'" aria-current="'+(t[0]===tab)+'">'+t[1]+'</button>'}).join("")+'</nav>'+v;if(tab==='ideas')drawBoard();
+  $("app").innerHTML='<h1>สมุดติดตามนิยาย</h1><p class="sub">'+subText()+'</p><nav>'+tabs.map(function(t){return '<button data-tab="'+t[0]+'" aria-current="'+(t[0]===tab)+'">'+t[1]+'</button>'}).join("")+'</nav>'+v;if(tab==='ideas')drawBoard();if(tab==='cal')calEffect();
 }
 document.addEventListener("click",function(e){
   var t=e.target.closest("[data-tab],[data-act]");if(!t)return;
@@ -155,12 +155,12 @@ function gcalLink(q){var d=q.date.replace(/-/g,''),dates;
  else{var n=new Date(q.date+'T00:00:00');n.setDate(n.getDate()+1);dates=d+'/'+ymd(n).replace(/-/g,'')}
  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(q.title)+'&dates='+dates+'&ctz=Asia%2FBangkok&details='+encodeURIComponent((q.novel?novelName(q.novel):'')+(q.note?' '+q.note:''))}
 function vCal(){
- var u=calUrl(),qs=(S.queue||[]).slice().sort(function(a,b){return (a.date+(a.time||''))<(b.date+(b.time||''))?-1:1}),td=today(),h='<h2>ปฏิทิน Google</h2>';
- if(u)h+='<iframe class="cal" src="'+esc(u)+'" title="Google Calendar"></iframe><p class="mut"><a href="https://calendar.google.com/calendar" target="_blank" rel="noopener">เปิดใน Google Calendar</a> · <button class="btn ghost" data-q="calEdit">เปลี่ยนปฏิทิน</button></p>';
- if(!u||calEdit)h+='<div class="card"><div class="row"><label class="w">อีเมลของปฏิทิน หรือโค้ดฝัง (embed) จาก Google<input id="calSrc" placeholder="ชื่อ@gmail.com หรือวางโค้ด iframe"></label><button class="btn" data-q="calSave">แสดงปฏิทิน</button></div><p class="mut">วิธีเอาโค้ดฝัง: เปิด Google Calendar บนคอมพิวเตอร์ แล้วเข้า Settings เลือกปฏิทินของคุณทางซ้าย ไปที่ Integrate calendar แล้วคัดลอก Embed code ถ้าปฏิทินไม่ได้ตั้งเป็นสาธารณะ จะเห็นเมื่อเบราว์เซอร์ล็อกอิน Google ไว้เท่านั้น และบางเบราว์เซอร์ที่บล็อกคุกกี้ (เช่น Brave) อาจไม่แสดง</p></div>';
+ var u=calUrl(),qs=(S.queue||[]).slice().sort(function(a,b){return (a.date+(a.time||''))<(b.date+(b.time||''))?-1:1}),td=today(),h='<h2>ปฏิทิน Google</h2>'+gSection();
+ if(u)h+='<iframe class="cal" src="'+esc(u)+'" title="Google Calendar"></iframe><p class="mut"><a href="https://calendar.google.com/calendar" target="_blank" rel="noopener">เปิดใน Google Calendar</a> · <button class="btn ghost" data-q="calEdit">เปลี่ยนปฏิทิน</button> <button class="btn ghost" data-q="calOff">เอาปฏิทินฝังออก</button></p>';
+ if(calEdit)h+='<div class="card"><div class="row"><label class="w">อีเมลของปฏิทิน หรือโค้ดฝัง (embed) จาก Google<input id="calSrc" placeholder="ชื่อ@gmail.com หรือวางโค้ด iframe"></label><button class="btn" data-q="calSave">แสดงปฏิทิน</button></div><p class="mut">วิธีเอาโค้ดฝัง: เปิด Google Calendar บนคอมพิวเตอร์ แล้วเข้า Settings เลือกปฏิทินของคุณทางซ้าย ไปที่ Integrate calendar แล้วคัดลอก Embed code ถ้าปฏิทินไม่ได้ตั้งเป็นสาธารณะ จะเห็นเมื่อเบราว์เซอร์ล็อกอิน Google ไว้เท่านั้น และบางเบราว์เซอร์ที่บล็อกคุกกี้ (เช่น Brave) อาจไม่แสดง</p></div>';
  h+='<h2>คิวงาน</h2><div class="card"><div class="row"><label><span>วันที่</span><input type="date" id="qDate" value="'+td+'"></label><label><span>เวลา (ไม่บังคับ)</span><input type="time" id="qTime"></label><label class="w"><span>งานที่ต้องทำ</span><input id="qTitle" maxlength="120" placeholder="เช่น เขียนบทที่ 5 ให้จบ"></label><label><span>เรื่อง</span><select id="qNovel">'+novelOpts('')+'</select></label><button class="btn" data-q="qAdd">เพิ่มลงคิว</button></div></div>';
  h+=qs.length?'<div class="tw"><table class="q"><thead><tr><th>วัน-เวลา</th><th>งาน</th><th>เรื่อง</th><th>สถานะ</th><th></th></tr></thead><tbody>'+qs.map(function(q){var late=q.date<td&&q.status!=='เสร็จ';
-  return '<tr class="'+(q.status==='เสร็จ'?'done':'')+'"><td>'+esc(q.date)+(q.time?' '+esc(q.time):'')+(late?' <b class="late">เลยกำหนด</b>':'')+'</td><td>'+esc(q.title)+'</td><td>'+esc(novelName(q.novel))+'</td><td><select data-qs="'+esc(q.id)+'" aria-label="สถานะ">'+QST.map(function(s){return '<option'+(s===q.status?' selected':'')+'>'+s+'</option>'}).join('')+'</select></td><td><a href="'+esc(gcalLink(q))+'" target="_blank" rel="noopener">+ Google Calendar</a> <button class="btn ghost" data-q="qDel" data-id="'+esc(q.id)+'">ลบ</button></td></tr>'}).join('')+'</tbody></table></div>':'<p class="empty">ยังไม่มีงานในคิว</p>';
+  return '<tr class="'+(q.status==='เสร็จ'?'done':'')+'"><td>'+esc(q.date)+(q.time?' '+esc(q.time):'')+(late?' <b class="late">เลยกำหนด</b>':'')+'</td><td>'+esc(q.title)+'</td><td>'+esc(novelName(q.novel))+'</td><td><select data-qs="'+esc(q.id)+'" aria-label="สถานะ">'+QST.map(function(s){return '<option'+(s===q.status?' selected':'')+'>'+s+'</option>'}).join('')+'</select></td><td>'+qBtn(q)+' <button class="btn ghost" data-q="qDel" data-id="'+esc(q.id)+'">ลบ</button></td></tr>'}).join('')+'</tbody></table></div>':'<p class="empty">ยังไม่มีงานในคิว</p>';
  return h}
 function vPlan(){
  var td=S.todos||[],ns=S.notes||[],cn=ns.filter(function(n){return n.id===curNote})[0]||ns[0];if(cn)curNote=cn.id;
@@ -192,10 +192,47 @@ document.addEventListener('change',function(e){var t=e.target;
  if(t.id==='nTitleIn'){S.notes.forEach(function(n){if(n.id===curNote)n.title=t.value});save();render()}
 });
 document.addEventListener('input',function(e){if(e.target.id==='nBody'){S.notes.forEach(function(n){if(n.id===curNote)n.body=e.target.value});save()}});
+var GA=null,GTOKEN=null,GTIME=0,GEV=null,GRANGE=14,gLoading=false;
+try{var gs=JSON.parse(sessionStorage.getItem('gt')||'null');if(gs&&Date.now()-gs.s<3300000){GTOKEN=gs.t;GTIME=gs.s}}catch(x){}
+function gOK(){return !!GTOKEN&&Date.now()-GTIME<3300000}
+function qBtn(q){return q.gid?'<span class="mut">อยู่ในปฏิทินแล้ว</span>':gOK()?'<button class="btn ghost" data-q="gAdd" data-id="'+esc(q.id)+'">ใส่ปฏิทิน</button>':'<a href="'+esc(gcalLink(q))+'" target="_blank" rel="noopener">+ Google Calendar</a>'}
+function fmtEv(e){var s=e.start||{},all=!!s.date,d=new Date(s.dateTime||s.date+'T00:00:00');
+ return '<tr><td>'+esc(d.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'}))+'</td><td>'+(all?'ทั้งวัน':esc(d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})))+'</td><td>'+esc(e.summary||'(ไม่มีชื่อ)')+'</td></tr>'}
+function gSection(){
+ if(!gOK())return '<div class="card"><p>แสดงงานจาก Google Calendar ของคุณในหน้านี้ ไม่ต้องเปิดแท็บอื่น</p><p><button class="btn" data-q="gConnect">เชื่อมต่อ Google Calendar</button> <button class="btn ghost" data-q="calEdit">ฝังปฏิทินสาธารณะแทน</button></p></div>';
+ return '<div class="row" style="margin-bottom:8px"><label style="flex:0 0 150px"><span>ช่วงเวลา</span><select id="gRange">'+[7,14,30].map(function(n){return '<option value="'+n+'"'+(n===GRANGE?' selected':'')+'>'+n+' วันข้างหน้า</option>'}).join('')+'</select></label><button class="btn ghost" data-q="gRefresh">รีเฟรช</button><button class="btn ghost" data-q="gOff">ตัดการเชื่อมต่อ</button></div>'
+ +(GEV===null?'<p class="empty">กำลังโหลด...</p>':GEV.length?'<div class="tw"><table class="q"><thead><tr><th>วัน</th><th>เวลา</th><th>กิจกรรม</th></tr></thead><tbody>'+GEV.map(fmtEv).join('')+'</tbody></table></div>':'<p class="empty">ไม่มีกิจกรรมในช่วงนี้</p>')}
+async function loadEvents(){
+ var d0=new Date();d0.setHours(0,0,0,0);var d1=new Date(d0);d1.setDate(d1.getDate()+GRANGE);
+ try{var r=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=100&timeMin='+encodeURIComponent(d0.toISOString())+'&timeMax='+encodeURIComponent(d1.toISOString()),{headers:{Authorization:'Bearer '+GTOKEN}});
+  if(!r.ok)throw new Error(r.status);GEV=(await r.json()).items||[]}
+ catch(e){GEV=[];GTOKEN=null;try{sessionStorage.removeItem('gt')}catch(x){}flash('ดึงปฏิทินไม่สำเร็จ ลองเชื่อมต่อใหม่ ('+(e.message||'')+')')}}
+function calEffect(){if(gOK()&&GEV===null&&!gLoading){gLoading=true;loadEvents().then(function(){gLoading=false;render()})}}
+async function gConnect(){
+ if(!GA){flash('ต้องล็อกอิน Google ก่อน');return}
+ try{var p=new GA.A.GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/calendar.events');
+  var r=await GA.A.reauthenticateWithPopup(GA.auth.currentUser,p),c=GA.A.GoogleAuthProvider.credentialFromResult(r);
+  GTOKEN=c.accessToken;GTIME=Date.now();try{sessionStorage.setItem('gt',JSON.stringify({t:GTOKEN,s:GTIME}))}catch(x){}GEV=null;render()
+ }catch(err){flash('เชื่อมต่อไม่สำเร็จ ('+(err.code||err.message)+')')}}
+async function gAdd(id){
+ var q=S.queue.filter(function(x){return x.id===id})[0];if(!q)return;if(!gOK()){flash('เชื่อมต่อ Google Calendar ก่อน');return}
+ var b={summary:q.title,description:q.novel?novelName(q.novel):''};
+ if(q.time){var e=new Date(q.date+'T'+q.time+':00');e.setHours(e.getHours()+1);b.start={dateTime:q.date+'T'+q.time+':00',timeZone:'Asia/Bangkok'};b.end={dateTime:ymd(e)+'T'+p2(e.getHours())+':'+p2(e.getMinutes())+':00',timeZone:'Asia/Bangkok'}}
+ else{var n=new Date(q.date+'T00:00:00');n.setDate(n.getDate()+1);b.start={date:q.date};b.end={date:ymd(n)}}
+ try{var r=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events',{method:'POST',headers:{Authorization:'Bearer '+GTOKEN,'Content-Type':'application/json'},body:JSON.stringify(b)});
+  if(!r.ok)throw new Error(r.status);var j=await r.json();q.gid=j.id;save();GEV=null;render();flash('เพิ่มลงปฏิทินแล้ว')}
+ catch(e){flash('เพิ่มไม่สำเร็จ ('+(e.message||'')+')')}}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-q]');if(!t)return;var a=t.dataset.q;
+ if(a==='gConnect')gConnect();
+ if(a==='gRefresh'){GEV=null;render()}
+ if(a==='gOff'){GTOKEN=null;GEV=null;try{sessionStorage.removeItem('gt')}catch(x){}render()}
+ if(a==='calOff'){S.cal={src:''};calEdit=false;save();render()}
+ if(a==='gAdd')gAdd(t.dataset.id)});
+document.addEventListener('change',function(e){if(e.target.id==='gRange'){GRANGE=num(e.target.value)||14;GEV=null;render()}});
 var AUTH=null,USER_EMAIL='';
 function subText(){return AUTH?('ล็อกอินเป็น '+esc(USER_EMAIL)+' · ข้อมูลซิงก์ทุกอุปกรณ์ · <button class="btn ghost" data-act="logout">ออกจากระบบ</button>'):'ข้อมูลเก็บไว้ในเบราว์เซอร์เครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์ข้อมูลจะหาย (ยังไม่ได้ตั้งค่าล็อกอิน Google)'}
 function showLogin(){$("app").innerHTML='<h1>สมุดติดตามนิยาย</h1><div class="card"><p>เข้าสู่ระบบด้วยบัญชี Google เพื่อเปิดข้อมูลนิยายของคุณได้ทุกอุปกรณ์</p><button class="btn" id="gBtn">เข้าสู่ระบบด้วย Google</button><p class="mut" id="gMsg"></p></div>'}
-document.addEventListener('click',function(e){var t=e.target.closest('[data-act="logout"]');if(t&&AUTH)AUTH.signOut().then(function(){location.reload()})});
+document.addEventListener('click',function(e){var t=e.target.closest('[data-act="logout"]');if(t&&AUTH){try{sessionStorage.removeItem('gt')}catch(x){}AUTH.signOut().then(function(){location.reload()})}});
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 async function loadAll(){
   var migrated=false;
@@ -230,7 +267,7 @@ async function loadAll(){
     };
     return;
   }
-  AUTH={signOut:function(){return A.signOut(auth)}};USER_EMAIL=user.email||'';
+  AUTH={signOut:function(){return A.signOut(auth)}};USER_EMAIL=user.email||'';GA={A:A,auth:auth};
   function cd(name){var d=F.doc(fs,'users',user.uid,'docs',name);
     return{get:function(){return F.getDoc(d).then(function(s){return{exists:s.exists(),data:function(){return s.data()}}})},
            set:function(o){return F.setDoc(d,o)}}}
